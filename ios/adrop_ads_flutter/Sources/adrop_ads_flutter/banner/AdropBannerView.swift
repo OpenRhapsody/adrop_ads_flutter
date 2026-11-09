@@ -3,6 +3,11 @@ import Flutter
 import UIKit
 import AdropAds
 
+/// Unused: `AdropBannerViewFactory` wraps the banner that
+/// `AdropBannerManager.load`/`loads` already created in `AdropFlutterPlatformView`, so nothing
+/// instantiates this view. The `contextId: ""` below is only there to compile — the real
+/// contextId reaches the banner through `AdropBannerManager.load`/`loads`. Do not extend; delete instead.
+@available(*, deprecated, message: "Unused. AdropBannerViewFactory wraps AdropBannerManager's banner in AdropFlutterPlatformView.")
 class AdropBannerView: NSObject, FlutterPlatformView, AdropBannerDelegate {
     private let banner: AdropBanner
     private let bannerManager: AdropBannerManager
@@ -17,7 +22,7 @@ class AdropBannerView: NSObject, FlutterPlatformView, AdropBannerDelegate {
     ) {
         self.bannerManager = bannerManager
         self.methodChannel = FlutterMethodChannel(name: AdropChannel.bannerEventListenerChannelOf(id: viewId.description), binaryMessenger: messenger)
-        self.banner = bannerManager.create(unitId: call.unitId, requestId: call.requestId)
+        self.banner = bannerManager.create(unitId: call.unitId, requestId: call.requestId, contextId: "")
         
         super.init()
         banner.delegate = self

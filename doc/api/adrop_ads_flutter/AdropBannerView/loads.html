@@ -56,6 +56,7 @@
       
 <span class="returntype"><a href="https://api.flutter.dev/flutter/dart-async/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="../../adrop_ads_flutter/AdropBannerView-class.html">AdropBannerView</a></span>&gt;</span></span>&gt;</span></span>
 <span class="name ">loads</span>(<wbr>{<ol class="parameter-list"> <li><span class="parameter" id="loads-param-unitId"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span> <span class="parameter-name">unitId</span>, </span></li>
+<li><span class="parameter" id="loads-param-contextId"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a>?</span> <span class="parameter-name">contextId</span>, </span></li>
 <li><span class="parameter" id="loads-param-listener"><span class="type-annotation"><a href="../../adrop_ads_flutter/AdropBannerListener-class.html">AdropBannerListener</a>?</span> <span class="parameter-name">listener</span>, </span></li>
 </ol>})
 
@@ -72,6 +73,7 @@ recycling an off-screen item) only detaches the native view, and
 remounting re-binds it. The native banner lives until you call <a href="../../adrop_ads_flutter/AdropBannerView/dispose.html">dispose</a>
 on it — each returned widget owns a WebView (~5-15 MB), so dispose every
 one of them when the screen goes away, even those never mounted.</p>
+<p><code>contextId</code> is sent with the batch request for contextual targeting.</p>
 <p><code>listener</code> is shared by all returned banners; use the <code>requestId</code> entry
 in the callback metadata (see <a href="../../adrop_ads_flutter/AdropBannerView/requestId.html">requestId</a>) to tell slots apart.</p>
 <p>Throws a <code>PlatformException</code> whose <code>code</code> is an <a href="../../adrop_ads_flutter/AdropErrorCode.html">AdropErrorCode</a> name
@@ -84,11 +86,12 @@ in the callback metadata (see <a href="../../adrop_ads_flutter/AdropBannerView/r
   <h2><span>Implementation</span></h2>
   <pre class="language-dart"><code class="language-dart">static Future&lt;List&lt;AdropBannerView&gt;&gt; loads({
   required String unitId,
+  String? contextId,
   AdropBannerListener? listener,
 }) async {
   final requestIds = List.generate(maxLoadsBatch, (_) =&gt; nanoid());
   final response =
-      await adropAdManager.invokeLoadsBanners(unitId, requestIds);
+      await adropAdManager.invokeLoadsBanners(unitId, requestIds, contextId);
   final map = response is Map ? response : const {};
   final filledIds = (map[&#39;requestIds&#39;] as List?)?.cast&lt;String&gt;() ?? const [];
   final metas = map[&#39;ads&#39;] as List? ?? const [];
@@ -98,6 +101,7 @@ in the callback metadata (see <a href="../../adrop_ads_flutter/AdropBannerView/r
     final view = AdropBannerView._preloaded(
       unitId: unitId,
       requestId: filledIds[i],
+      contextId: contextId,
       listener: listener,
     );
     adropAdManager.registerPreloadedBanner(
@@ -133,7 +137,7 @@ in the callback metadata (see <a href="../../adrop_ads_flutter/AdropBannerView/r
 <footer>
   <span class="no-break">
     adrop_ads_flutter
-      1.16.0
+      1.17.0
   </span>
   
 </footer>

@@ -171,16 +171,18 @@ class AdropAdsFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
                 AdropMethod.LOAD_BANNER -> {
                     val unitId = call.argument("unitId") as String? ?: ""
                     val requestId = call.argument("requestId") as String? ?: ""
+                    val contextId = call.argument("contextId") as String? ?: ""
                     val width = call.argument("width") as Double? ?: 0.0
                     val height = call.argument("height") as Double? ?: 0.0
-                    bannerManager.load(unitId, requestId, width, height)
+                    bannerManager.load(unitId, requestId, contextId, width, height)
                     result.success(null)
                 }
 
                 AdropMethod.LOADS_BANNER -> {
                     val unitId = call.argument("unitId") as String? ?: ""
                     val requestIds = call.argument("requestIds") as List<String>? ?: emptyList()
-                    bannerManager.loads(unitId, requestIds, result)
+                    val contextId = call.argument("contextId") as String? ?: ""
+                    bannerManager.loads(unitId, requestIds, contextId, result)
                 }
 
                 AdropMethod.LOADS_NATIVE -> {
@@ -190,8 +192,31 @@ class AdropAdsFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
                     }
                     val unitId = call.argument("unitId") as String? ?: ""
                     val requestIds = call.argument("requestIds") as List<String>? ?: emptyList()
+                    val contextId = call.argument("contextId") as String? ?: ""
                     val useCustomClick = call.argument("useCustomClick") as Boolean? ?: false
-                    adManager.loadsNative(context!!, unitId, requestIds, useCustomClick, messenger, result)
+                    adManager.loadsNative(context!!, unitId, requestIds, contextId, useCustomClick, messenger, result)
+                }
+
+                AdropMethod.PRELOAD_BANNER -> {
+                    val requestContext = preloadContext() ?: run {
+                        result.error(AdropErrorCode.ERROR_CODE_INITIALIZE.name, "method call received before context initialized", null)
+                        return
+                    }
+                    val unitId = call.argument("unitId") as String? ?: ""
+                    val width = call.argument("width") as Double? ?: 0.0
+                    val height = call.argument("height") as Double? ?: 0.0
+                    bannerManager.preload(requestContext, unitId, width, height, result)
+                }
+
+                AdropMethod.PRELOAD_NATIVE -> {
+                    val requestContext = preloadContext() ?: run {
+                        result.error(AdropErrorCode.ERROR_CODE_INITIALIZE.name, "method call received before context initialized", null)
+                        return
+                    }
+                    val unitId = call.argument("unitId") as String? ?: ""
+                    val preferredAdChoicesPosition = call.argument("preferredAdChoicesPosition") as Int?
+                        ?: AdropAdChoicesPosition.TOP_RIGHT.value
+                    adManager.preloadNative(requestContext, unitId, preferredAdChoicesPosition, result)
                 }
 
                 AdropMethod.DISPOSE_BANNER -> {
@@ -236,6 +261,7 @@ class AdropAdsFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
                         AdType.values()[adTypeIndex],
                         call.argument("unitId") as String? ?: "",
                         call.argument("requestId") as String? ?: "",
+                        call.argument("contextId") as String? ?: "",
                         call.argument("useCustomClick") as Boolean? ?: false,
                         call.argument("preferredAdChoicesPosition") as Int? ?: AdropAdChoicesPosition.TOP_RIGHT.value,
                         messenger,
@@ -378,6 +404,16 @@ class AdropAdsFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
             // Ignored if webview_flutter_android is not installed or API has changed
         }
     }
+
+    /**
+     * Context for preload requests. The pooled ad is requested with it, and some
+     * mediation adapters fail to load without an Activity, so prefer the attached
+     * Activity while it is alive (the pool also drops entries made with an Activity
+     * once it is destroyed). Falls back to the application context — [activity] is
+     * not cleared on detach, so a stale one is skipped here.
+     */
+    private fun preloadContext(): Context? =
+        activity?.takeUnless { it.isFinishing || it.isDestroyed } ?: context
 
     @Throws(AdropError::class)
     private fun initialize(production: Boolean?, targetCountries: Array<String>? = null) {

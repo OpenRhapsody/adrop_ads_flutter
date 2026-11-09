@@ -15,6 +15,9 @@ import 'adrop_ad_manager.dart';
 class AdropBannerView extends StatelessWidget {
   final String unitId;
 
+  /// Optional context ID sent with the ad request for contextual targeting.
+  final String? contextId;
+
   final AdropBannerListener? listener;
 
   /// Optional fixed size for the banner view (width, height)
@@ -33,8 +36,10 @@ class AdropBannerView extends StatelessWidget {
   /// Banner view class responsible for displaying banner ads to the user.
   ///
   /// [unitId] required Ad unit ID
+  /// [contextId] optional context ID for contextual targeting
   /// [listener] optional invoked when the banner received, failed to receive and clicked
-  AdropBannerView({super.key, required this.unitId, this.listener})
+  AdropBannerView(
+      {super.key, required this.unitId, this.contextId, this.listener})
       : _requestId = nanoid();
 
   /// Wraps a banner already loaded natively by [loads]; binds this widget to
@@ -46,7 +51,10 @@ class AdropBannerView extends StatelessWidget {
   /// list) would keep rendering the previous — already disposed — banner.
   /// The key forces the element to be recreated instead.
   AdropBannerView._preloaded(
-      {required this.unitId, required String requestId, this.listener})
+      {required this.unitId,
+      required String requestId,
+      this.contextId,
+      this.listener})
       : _requestId = requestId,
         super(key: ValueKey(requestId));
 
@@ -60,6 +68,8 @@ class AdropBannerView extends StatelessWidget {
   /// on it — each returned widget owns a WebView (~5-15 MB), so dispose every
   /// one of them when the screen goes away, even those never mounted.
   ///
+  /// [contextId] is sent with the batch request for contextual targeting.
+  ///
   /// [listener] is shared by all returned banners; use the `requestId` entry
   /// in the callback metadata (see [requestId]) to tell slots apart.
   ///
@@ -67,11 +77,12 @@ class AdropBannerView extends StatelessWidget {
   /// (e.g. `ERROR_CODE_AD_NO_FILL` when nothing filled).
   static Future<List<AdropBannerView>> loads({
     required String unitId,
+    String? contextId,
     AdropBannerListener? listener,
   }) async {
     final requestIds = List.generate(maxLoadsBatch, (_) => nanoid());
     final response =
-        await adropAdManager.invokeLoadsBanners(unitId, requestIds);
+        await adropAdManager.invokeLoadsBanners(unitId, requestIds, contextId);
     final map = response is Map ? response : const {};
     final filledIds = (map['requestIds'] as List?)?.cast<String>() ?? const [];
     final metas = map['ads'] as List? ?? const [];
@@ -81,6 +92,7 @@ class AdropBannerView extends StatelessWidget {
       final view = AdropBannerView._preloaded(
         unitId: unitId,
         requestId: filledIds[i],
+        contextId: contextId,
         listener: listener,
       );
       adropAdManager.registerPreloadedBanner(
@@ -88,6 +100,62 @@ class AdropBannerView extends StatelessWidget {
       views.add(view);
     }
     return views;
+  }
+
+  /// Preloads a **backfill (AdMob)** banner into an in-memory pool so that a
+  /// later [load] of the same [unitId] **and the same size** that falls back to
+  /// backfill shows it without waiting for the AdMob round trip. The direct ad
+  /// request of that [load] still runs first — preload never changes which ad
+  /// wins.
+  ///
+  /// Completes when the banner is preloaded. Every other outcome throws a
+  /// [PlatformException] whose `code` is an [AdropErrorCode] name
+  /// (`AdropErrorCode.getByCode(e.code)`), so always `await` it inside
+  /// `try`/`catch` (or add `catchError`):
+  /// - `ERROR_CODE_AD_PRELOAD_SKIPPED` — the app has direct ads to serve (or
+  ///   that is not known yet), so no AdMob request was made. This is the
+  ///   normal result for apps with direct campaigns; call [preload] again right
+  ///   before the next screen. Public test units always skip.
+  /// - `ERROR_CODE_AD_NO_FILL` — no backfill module, or no AdMob mapping for
+  ///   the unit yet (e.g. right after `Adrop.initialize`). Retry later (e.g.
+  ///   before the next screen), not in a loop: without the backfill module it
+  ///   never changes.
+  /// - `ERROR_CODE_AD_BACKFILL_NO_FILL` — AdMob had no ad.
+  /// - `ERROR_CODE_INTERNAL` — the request was dropped (e.g. on Android the
+  ///   Activity was destroyed while the ad was loading); retry later.
+  /// - `ERROR_CODE_INVALID_UNIT` / `ERROR_CODE_INITIALIZE`. On a device outside
+  ///   the target countries, Android reports `ERROR_CODE_INITIALIZE` and iOS
+  ///   `ERROR_CODE_AD_NO_FILL`.
+  ///
+  /// [adSize] is the slot size in logical pixels; `null` means 320x50. The
+  /// pool is keyed by the unit **and** this size, so give the banner that will
+  /// consume it the same [AdropBannerView.adSize] before calling [load];
+  /// otherwise the preloaded ad is left in the pool and [load] requests AdMob
+  /// as usual. Laying the banner out at this size without setting
+  /// [AdropBannerView.adSize] is not enough on Android: the measured size can
+  /// resolve 1dp smaller on some screen densities.
+  /// If [adSize] is omitted (320x50), set
+  /// `AdropBannerView.adSize = const Size(320, 50)` on the consuming banner.
+  ///
+  /// Calling again for the same unit and size does not send another request:
+  /// it completes again if the ad is ready, or joins the in-flight request. It
+  /// is **not** a refresh. One ad per slot (unit and size), at most 5 slots per
+  /// format (the oldest is dropped beyond that); entries expire after 30
+  /// minutes. Completion means
+  /// the preload finished — a [load] that was already waiting may have taken
+  /// it.
+  ///
+  /// On Android the ad is requested with the current Activity (some mediation
+  /// networks require one) and is dropped when that Activity is destroyed.
+  /// A Flutter banner is created without an Activity, so [load] is not
+  /// restricted to the Activity that preloaded. A call from another Activity,
+  /// or after a consent change, replaces the slot with a new request.
+  static Future<void> preload({
+    required String unitId,
+    Size? adSize,
+  }) {
+    return adropAdManager.invokePreloadBanner(
+        unitId, adSize?.width, adSize?.height);
   }
 
   @override

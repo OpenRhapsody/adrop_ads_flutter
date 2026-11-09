@@ -139,10 +139,11 @@ public class AdropAdsFlutterPlugin: NSObject, FlutterPlugin {
             let args = call.arguments as? [String: Any?]
             let unitId = args?["unitId"] as? String ?? ""
             let requestId = args?["requestId"] as? String ?? ""
+            let contextId = args?["contextId"] as? String ?? ""
             let width = args?["width"] as? CGFloat
             let height = args?["height"] as? CGFloat
 
-            bannerManager?.load(unitId: unitId, requestId: requestId, width: width, height: height)
+            bannerManager?.load(unitId: unitId, requestId: requestId, contextId: contextId, width: width, height: height)
             result(nil)
         case AdropMethod.LOADS_BANNER:
             guard let bannerManager = bannerManager else {
@@ -152,7 +153,8 @@ public class AdropAdsFlutterPlugin: NSObject, FlutterPlugin {
             let args = call.arguments as? [String: Any?]
             let unitId = args?["unitId"] as? String ?? ""
             let requestIds = args?["requestIds"] as? [String] ?? []
-            bannerManager.loads(unitId: unitId, requestIds: requestIds, result: result)
+            let contextId = args?["contextId"] as? String ?? ""
+            bannerManager.loads(unitId: unitId, requestIds: requestIds, contextId: contextId, result: result)
         case AdropMethod.LOADS_NATIVE:
             guard let adropAdManager = adropAdManager else {
                 result(ModuleError)
@@ -161,8 +163,28 @@ public class AdropAdsFlutterPlugin: NSObject, FlutterPlugin {
             let args = call.arguments as? [String: Any?]
             let unitId = args?["unitId"] as? String ?? ""
             let requestIds = args?["requestIds"] as? [String] ?? []
+            let contextId = args?["contextId"] as? String ?? ""
             let useCustomClick = args?["useCustomClick"] as? Bool ?? false
-            adropAdManager.loadsNative(unitId: unitId, requestIds: requestIds, useCustomClick: useCustomClick, result: result)
+            adropAdManager.loadsNative(unitId: unitId, requestIds: requestIds, contextId: contextId, useCustomClick: useCustomClick, result: result)
+        case AdropMethod.PRELOAD_BANNER:
+            guard let bannerManager = bannerManager else {
+                result(ModuleError)
+                return
+            }
+            let args = call.arguments as? [String: Any?]
+            let unitId = args?["unitId"] as? String ?? ""
+            let width = args?["width"] as? CGFloat
+            let height = args?["height"] as? CGFloat
+            bannerManager.preload(unitId: unitId, width: width, height: height, result: result)
+        case AdropMethod.PRELOAD_NATIVE:
+            guard let adropAdManager = adropAdManager else {
+                result(ModuleError)
+                return
+            }
+            let args = call.arguments as? [String: Any?]
+            let unitId = args?["unitId"] as? String ?? ""
+            let preferredAdChoicesPosition = args?["preferredAdChoicesPosition"] as? Int ?? AdropAdChoicesPosition.topRight.rawValue
+            adropAdManager.preloadNative(unitId: unitId, preferredAdChoicesPosition: preferredAdChoicesPosition, result: result)
         case AdropMethod.DISPOSE_BANNER:
             let unitId = (call.arguments as? [String: Any?])?["unitId"] as? String ?? ""
             let requestId = (call.arguments as? [String: Any?])?["requestId"] as? String ?? ""
@@ -197,6 +219,7 @@ public class AdropAdsFlutterPlugin: NSObject, FlutterPlugin {
                 adType: AdType.allCases[adTypeIndex],
                 unitId: loadArgs?["unitId"] as? String ?? "",
                 requestId: loadArgs?["requestId"] as? String ?? "",
+                contextId: loadArgs?["contextId"] as? String ?? "",
                 useCustomClick: loadArgs?["useCustomClick"] as? Bool ?? false,
                 preferredAdChoicesPosition: loadArgs?["preferredAdChoicesPosition"] as? Int ?? AdropAdChoicesPosition.topRight.rawValue,
                 ssvOptions: ssvOptions

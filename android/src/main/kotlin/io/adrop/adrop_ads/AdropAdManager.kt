@@ -43,8 +43,8 @@ class AdropAdManager {
      */
     var nativeRebindCallback: ((String) -> Unit)? = null
 
-    fun load(context: Context, adType: AdType, unitId: String, requestId: String, useCustomClick: Boolean = false, preferredAdChoicesPosition: Int = AdropAdChoicesPosition.TOP_RIGHT.value, messenger: BinaryMessenger, ssvOptions: ServerSideVerificationOptions? = null) {
-        val ad = getAd(adType, requestId) ?: createAd(context, adType, unitId, requestId, useCustomClick, preferredAdChoicesPosition, messenger)
+    fun load(context: Context, adType: AdType, unitId: String, requestId: String, contextId: String, useCustomClick: Boolean = false, preferredAdChoicesPosition: Int = AdropAdChoicesPosition.TOP_RIGHT.value, messenger: BinaryMessenger, ssvOptions: ServerSideVerificationOptions? = null) {
+        val ad = getAd(adType, requestId) ?: createAd(context, adType, unitId, requestId, contextId, useCustomClick, preferredAdChoicesPosition, messenger)
         val key = keyOf(adType, requestId)
         ads[key]?:let {
             ads[key] = ad
@@ -66,6 +66,7 @@ class AdropAdManager {
         context: Context,
         unitId: String,
         requestIds: List<String>,
+        contextId: String,
         useCustomClick: Boolean,
         messenger: BinaryMessenger,
         result: MethodChannel.Result
@@ -98,6 +99,7 @@ class AdropAdManager {
                         context,
                         unitId,
                         requestId,
+                        contextId,
                         useCustomClick,
                         AdropAdChoicesPosition.TOP_RIGHT.value,
                         messenger,
@@ -124,7 +126,46 @@ class AdropAdManager {
             override fun onAdFailedToReceive(ad: AdropNativeAd, errorCode: AdropErrorCode) {}
         }
 
-        AdropNativeAd.loads(context, unitId, null, batchListener)
+        AdropNativeAd.loads(context, unitId, contextId, batchListener)
+    }
+
+    /**
+     * Backfill native preload. The core calls exactly one of the two preload
+     * callbacks once per call (asynchronously, on the main thread) and keeps the
+     * listener until then, so each maps 1:1 onto [result]. A skipped preload
+     * arrives as a failure code like any other. The Dart preload API does not take
+     * a contextId, so none is passed.
+     *
+     * [context] is the Activity when available — see the plugin's preloadContext.
+     */
+    fun preloadNative(
+        context: Context,
+        unitId: String,
+        preferredAdChoicesPosition: Int,
+        result: MethodChannel.Result
+    ) {
+        val listener = object : AdropNativeAdListener {
+            override fun onAdPreloadReceived(unitId: String, contextId: String?) {
+                result.success(null)
+            }
+
+            override fun onAdPreloadFailedToReceive(unitId: String, contextId: String?, errorCode: AdropErrorCode) {
+                result.error(errorCode.name, "AdropNativeAd.preload did not fill the pool", null)
+            }
+
+            // Required by the interface; a preload never fires per-ad callbacks.
+            override fun onAdReceived(ad: AdropNativeAd) {}
+            override fun onAdClicked(ad: AdropNativeAd) {}
+            override fun onAdFailedToReceive(ad: AdropNativeAd, errorCode: AdropErrorCode) {}
+        }
+
+        AdropNativeAd.preload(
+            context = context,
+            unitId = unitId,
+            contextId = null,
+            preferredAdChoicesPosition = FlutterAdropNativeAd.adChoicesPositionOf(preferredAdChoicesPosition),
+            listener = listener
+        )
     }
 
     /** Destroys every batch-loaded native ad still registered. See [preloadedNativeKeys]. */
@@ -180,12 +221,12 @@ class AdropAdManager {
         preloadedNativeKeys.remove(key)
     }
 
-    private fun createAd(context: Context, adType: AdType, unitId: String, requestId: String, useCustomClick: Boolean, preferredAdChoicesPosition: Int, messenger: BinaryMessenger): AdropAd? {
+    private fun createAd(context: Context, adType: AdType, unitId: String, requestId: String, contextId: String, useCustomClick: Boolean, preferredAdChoicesPosition: Int, messenger: BinaryMessenger): AdropAd? {
         return when (adType) {
             AdType.Interstitial -> FlutterAdropInterstitialAd(context, unitId, requestId, messenger)
             AdType.Rewarded -> FlutterAdropRewardedAd(context, unitId, requestId, messenger)
             AdType.Popup -> FlutterAdropPopupAd(context, unitId, requestId, messenger)
-            AdType.Native -> FlutterAdropNativeAd(context, unitId, requestId, useCustomClick, preferredAdChoicesPosition, messenger, nativeRebindCallback)
+            AdType.Native -> FlutterAdropNativeAd(context, unitId, requestId, contextId, useCustomClick, preferredAdChoicesPosition, messenger, nativeRebindCallback)
             AdType.Undefined -> null
         }
     }

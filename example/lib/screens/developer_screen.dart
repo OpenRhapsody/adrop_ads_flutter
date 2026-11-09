@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:adrop_ads_flutter/adrop_ads_flutter.dart';
+import '../constants/adrop_unit_id.dart';
+import '../utils/error_utils.dart';
 import '../theme/typography.dart';
 import '../theme/styles.dart';
 import '../views/banner_example.dart';
@@ -35,6 +38,22 @@ class _DeveloperScreenState extends State<DeveloperScreen> {
     );
   }
 
+  // Preload reports every non-success outcome (including the normal "skipped")
+  // as a PlatformException, so it must always be awaited inside try/catch.
+  // Public test units always come back as preloadSkipped.
+  Future<void> _preload(String label, Future<void> Function() preload) async {
+    final messenger = ScaffoldMessenger.of(context);
+    String message;
+    try {
+      await preload();
+      message = '$label preloaded';
+    } on PlatformException catch (e) {
+      final code = AdropErrorCode.getByCode(e.code);
+      message = '$label: ${e.code}\n${ErrorUtils.descriptionOf(code)}';
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -64,6 +83,40 @@ class _DeveloperScreenState extends State<DeveloperScreen> {
                     style: AdropStyles.outlinedButton,
                     onPressed: _initProd,
                     child: const Text('Init Prod'),
+                  ),
+                ),
+              ],
+            ),
+
+            const Divider(height: 32),
+
+            // Backfill preload
+            const Text('Backfill Preload', style: AdropTypography.sectionTitle),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    style: AdropStyles.outlinedButton,
+                    onPressed: () => _preload(
+                      'Banner 320x50',
+                      () => AdropBannerView.preload(
+                        unitId: AdropUnitId.bannerImage320x50,
+                        adSize: const Size(320, 50),
+                      ),
+                    ),
+                    child: const Text('Preload Banner'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    style: AdropStyles.outlinedButton,
+                    onPressed: () => _preload(
+                      'Native',
+                      () => AdropNativeAd.preload(unitId: AdropUnitId.native),
+                    ),
+                    child: const Text('Preload Native'),
                   ),
                 ),
               ],

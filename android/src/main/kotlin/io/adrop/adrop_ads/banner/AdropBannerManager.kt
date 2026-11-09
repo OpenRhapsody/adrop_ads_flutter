@@ -42,12 +42,12 @@ class AdropBannerManager(
     @Volatile
     private var detached = false
 
-    private fun create(unitId: String, requestId: String, width: Double, height: Double): AdropBanner? {
+    private fun create(unitId: String, requestId: String, contextId: String, width: Double, height: Double): AdropBanner? {
         if (context == null) return null
 
         val key = keyOf(unitId, requestId)
         return ads[key] ?: let {
-            val banner = ads[key] ?: AdropBanner(context, unitId)
+            val banner = ads[key] ?: AdropBanner(context, unitId, contextId)
             banner.listener = this
             banner.paidEventListener = AdropPaidEventListener(::onBannerPaidEvent)
             ads[key] = banner
@@ -58,8 +58,8 @@ class AdropBannerManager(
         }
     }
 
-    fun load(unitId: String, requestId: String, width: Double, height: Double) {
-        create(unitId, requestId, width, height)?.load()
+    fun load(unitId: String, requestId: String, contextId: String, width: Double, height: Double) {
+        create(unitId, requestId, contextId, width, height)?.load()
     }
 
     /**
@@ -69,7 +69,7 @@ class AdropBannerManager(
      * listener is swapped to this manager so per-instance events route exactly
      * like the singular path.
      */
-    fun loads(unitId: String, requestIds: List<String>, result: MethodChannel.Result) {
+    fun loads(unitId: String, requestIds: List<String>, contextId: String, result: MethodChannel.Result) {
         val context = context ?: run {
             result.error(
                 AdropErrorCode.ERROR_CODE_INITIALIZE.name,
@@ -130,7 +130,47 @@ class AdropBannerManager(
             override fun onAdFailedToReceive(banner: AdropBanner, error: AdropErrorCode) {}
         }
 
-        AdropBanner.loads(context, unitId, null, batchListener)
+        AdropBanner.loads(context, unitId, contextId, batchListener)
+    }
+
+    /**
+     * Backfill preload. The core calls exactly one of the two preload callbacks
+     * once per call (asynchronously, on the main thread) and keeps the listener
+     * until then, so each maps 1:1 onto [result]. A skipped preload arrives as a
+     * failure code like any other. Size `<= 0` means "not given", as in [load].
+     * The Dart preload API does not take a contextId, so none is passed.
+     *
+     * [context] is the Activity when available — see the plugin's preloadContext.
+     */
+    fun preload(
+        context: Context,
+        unitId: String,
+        width: Double,
+        height: Double,
+        result: MethodChannel.Result
+    ) {
+        val listener = object : AdropBannerListener {
+            override fun onAdPreloadReceived(unitId: String, contextId: String?) {
+                result.success(null)
+            }
+
+            override fun onAdPreloadFailedToReceive(unitId: String, contextId: String?, errorCode: AdropErrorCode) {
+                result.error(errorCode.name, "AdropBanner.preload did not fill the pool", null)
+            }
+
+            // Required by the interface; a preload never fires per-banner callbacks.
+            override fun onAdReceived(banner: AdropBanner) {}
+            override fun onAdClicked(banner: AdropBanner) {}
+            override fun onAdFailedToReceive(banner: AdropBanner, errorCode: AdropErrorCode) {}
+        }
+
+        AdropBanner.preload(
+            context = context,
+            unitId = unitId,
+            contextId = null,
+            adSize = if (width > 0 && height > 0) CreativeSize(width, height) else null,
+            listener = listener
+        )
     }
 
     /** Destroys every batch-loaded banner still registered. See [preloadedKeys]. */

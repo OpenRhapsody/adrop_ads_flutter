@@ -25,6 +25,27 @@ main() {
           AdropErrorCode.adEmpty);
       expect(AdropErrorCode.getByCode('ERROR_CODE_AD_SHOWN'),
           AdropErrorCode.adShown);
+      expect(AdropErrorCode.getByCode('ERROR_CODE_NOT_TARGET_COUNTRY'),
+          AdropErrorCode.notTargetCountry);
+      expect(AdropErrorCode.getByCode('ERROR_CODE_AD_HIDE_FOR_TODAY'),
+          AdropErrorCode.adHideForToday);
+      expect(
+          AdropErrorCode.getByCode('ERROR_CODE_ACCOUNT_USAGE_LIMIT_EXCEEDED'),
+          AdropErrorCode.accountUsageLimitExceeded);
+      expect(AdropErrorCode.getByCode('ERROR_CODE_LANDSCAPE_UNSUPPORTED'),
+          AdropErrorCode.adLandscapeUnsupported);
+      expect(AdropErrorCode.getByCode('ERROR_CODE_AD_BACKFILL_NO_FILL'),
+          AdropErrorCode.backfillNoFill);
+      expect(AdropErrorCode.getByCode('ERROR_CODE_AD_PRELOAD_SKIPPED'),
+          AdropErrorCode.preloadSkipped);
+    });
+
+    // getByCode falls back to undefined for unknown strings, so a value whose
+    // code string is mistyped or duplicated would otherwise go unnoticed.
+    test('every value round-trips through its code', () {
+      for (final value in AdropErrorCode.values) {
+        expect(AdropErrorCode.getByCode(value.code), value, reason: value.code);
+      }
     });
 
     test('getByCode with unknown code returns undefined', () {

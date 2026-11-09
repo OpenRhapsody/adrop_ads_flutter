@@ -12,6 +12,10 @@ class AdropAdManager: NSObject {
     /// and the Dart Future never resolves.
     private var pendingLoadsDelegates: [String: NativeAdLoadsDelegate] = [:]
 
+    /// Per-call preload delegates, held strongly until the terminal callback
+    /// for the same reason: `AdropNativeAd.preload` holds its delegate weakly.
+    private var pendingPreloadDelegates: [String: NativeAdPreloadDelegate] = [:]
+
     /// Keys of native ads delivered by the batch loads path. Swept on engine
     /// detach so their WebViews don't outlive the engine.
     private var preloadedNativeKeys: Set<String> = []
@@ -27,9 +31,9 @@ class AdropAdManager: NSObject {
         self.messenger = messenger
     }
 
-    func load(adType: AdType, unitId: String, requestId: String, useCustomClick: Bool, preferredAdChoicesPosition: Int = AdropAdChoicesPosition.topRight.rawValue, ssvOptions: AdropServerSideVerificationOptions? = nil) {
+    func load(adType: AdType, unitId: String, requestId: String, contextId: String, useCustomClick: Bool, preferredAdChoicesPosition: Int = AdropAdChoicesPosition.topRight.rawValue, ssvOptions: AdropServerSideVerificationOptions? = nil) {
         let ad = getAd(adType: adType, requestId: requestId)
-        ?? createAd(adType: adType, unitId: unitId, requestId: requestId, useCustomClick: useCustomClick, preferredAdChoicesPosition: preferredAdChoicesPosition)
+        ?? createAd(adType: adType, unitId: unitId, requestId: requestId, contextId: contextId, useCustomClick: useCustomClick, preferredAdChoicesPosition: preferredAdChoicesPosition)
         let key = keyOf(adType, requestId)
         if self.ads[key] == nil {
             self.ads[key] = ad
@@ -47,7 +51,7 @@ class AdropAdManager: NSObject {
     /// requestIds. The adopting init swaps each ad's delegate from the per-call
     /// batch delegate to the wrapper, so per-instance events route exactly like
     /// the singular path.
-    func loadsNative(unitId: String, requestIds: [String], useCustomClick: Bool, result: @escaping FlutterResult) {
+    func loadsNative(unitId: String, requestIds: [String], contextId: String, useCustomClick: Bool, result: @escaping FlutterResult) {
         let batchKey = UUID().uuidString
         let delegate = NativeAdLoadsDelegate(
             onBatchReceived: { [weak self] nativeAds in
@@ -81,7 +85,34 @@ class AdropAdManager: NSObject {
                     details: nil))
             })
         pendingLoadsDelegates[batchKey] = delegate
-        AdropNativeAd.loads(unitId: unitId, delegate: delegate)
+        AdropNativeAd.loads(unitId: unitId, contextId: contextId, delegate: delegate)
+    }
+
+    /// Backfill native preload. The core calls exactly one of the two preload
+    /// callbacks once per call, asynchronously on the main queue, so each maps
+    /// 1:1 onto `result`. A skipped preload arrives as a failure code like any
+    /// other. The Dart preload API does not take a contextId, so the empty one
+    /// is passed.
+    func preloadNative(unitId: String, preferredAdChoicesPosition: Int, result: @escaping FlutterResult) {
+        let preloadKey = UUID().uuidString
+        let delegate = NativeAdPreloadDelegate(
+            onReceived: { [weak self] in
+                self?.pendingPreloadDelegates.removeValue(forKey: preloadKey)
+                result(nil)
+            },
+            onFailed: { [weak self] errorCode in
+                self?.pendingPreloadDelegates.removeValue(forKey: preloadKey)
+                result(FlutterError(
+                    code: AdropErrorCodeToString(code: errorCode),
+                    message: "AdropNativeAd.preload did not fill the pool",
+                    details: nil))
+            })
+        pendingPreloadDelegates[preloadKey] = delegate
+        AdropNativeAd.preload(
+            unitId: unitId,
+            contextId: "",
+            preferredAdChoicesPosition: AdropAdChoicesPosition(rawValue: preferredAdChoicesPosition) ?? .topRight,
+            delegate: delegate)
     }
 
     /// Releases every batch-loaded native ad still registered (ARC frees the
@@ -145,7 +176,7 @@ class AdropAdManager: NSObject {
         }
     }
 
-    func createAd(adType: AdType, unitId: String, requestId: String, useCustomClick: Bool = false, preferredAdChoicesPosition: Int = AdropAdChoicesPosition.topRight.rawValue) -> AdropAd? {
+    func createAd(adType: AdType, unitId: String, requestId: String, contextId: String, useCustomClick: Bool = false, preferredAdChoicesPosition: Int = AdropAdChoicesPosition.topRight.rawValue) -> AdropAd? {
         switch adType {
         case .interstitial:
             return FlutterAdropInterstitialAd(unitId: unitId, requestId: requestId, messenger: messenger)
@@ -154,7 +185,7 @@ class AdropAdManager: NSObject {
         case .popup:
             return FlutterAdropPopupAd(unitId: unitId, requestId: requestId, messenger: messenger)
         case .native:
-            return FlutterAdropNativeAd(unitId: unitId, requestId: requestId, useCustomClick: useCustomClick, preferredAdChoicesPosition: preferredAdChoicesPosition, messenger: messenger, nativeRebindCallback: nativeRebindCallback)
+            return FlutterAdropNativeAd(unitId: unitId, requestId: requestId, contextId: contextId, useCustomClick: useCustomClick, preferredAdChoicesPosition: preferredAdChoicesPosition, messenger: messenger, nativeRebindCallback: nativeRebindCallback)
         case .undefined:
             return nil
         }
@@ -200,6 +231,34 @@ private class NativeAdLoadsDelegate: NSObject, AdropNativeAdDelegate {
 
     // Required by the protocol; singular callbacks can only fire between
     // auto-attach and the wrapper adoption — nothing is mounted yet, drop them.
+    func onAdReceived(_ ad: AdropNativeAd) {}
+    func onAdFailedToReceive(_ ad: AdropNativeAd, _ errorCode: AdropErrorCode) {}
+}
+
+/// Per-call delegate for `AdropNativeAd.preload`. Captures the Flutter result
+/// closures; the manager keeps a strong reference until the terminal callback
+/// (the core holds the delegate weakly). Separate from the banner preload
+/// delegate for the same selector-clash reason as the batch delegates.
+private class NativeAdPreloadDelegate: NSObject, AdropNativeAdDelegate {
+    private let onReceived: () -> Void
+    private let onFailed: (AdropErrorCode) -> Void
+
+    init(onReceived: @escaping () -> Void,
+         onFailed: @escaping (AdropErrorCode) -> Void) {
+        self.onReceived = onReceived
+        self.onFailed = onFailed
+        super.init()
+    }
+
+    func onAdPreloadReceived(_ unitId: String, _ contextId: String) {
+        onReceived()
+    }
+
+    func onAdPreloadFailedToReceive(_ unitId: String, _ contextId: String, _ errorCode: AdropErrorCode) {
+        onFailed(errorCode)
+    }
+
+    // Required by the protocol; a preload never fires per-ad callbacks.
     func onAdReceived(_ ad: AdropNativeAd) {}
     func onAdFailedToReceive(_ ad: AdropNativeAd, _ errorCode: AdropErrorCode) {}
 }

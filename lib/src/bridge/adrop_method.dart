@@ -5,6 +5,8 @@ class AdropMethod {
   static const loadBanner = "loadBanner";
   static const loadsBanner = "loadsBanner";
   static const loadsNative = "loadsNative";
+  static const preloadBanner = "preloadBanner";
+  static const preloadNative = "preloadNative";
   static const disposeBanner = "disposeBanner";
   static const playBanner = "playBanner";
   static const pauseBanner = "pauseBanner";

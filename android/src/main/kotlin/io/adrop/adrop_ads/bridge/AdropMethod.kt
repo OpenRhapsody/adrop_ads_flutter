@@ -7,6 +7,8 @@ object AdropMethod {
     const val LOAD_BANNER = "loadBanner"
     const val LOADS_BANNER = "loadsBanner"
     const val LOADS_NATIVE = "loadsNative"
+    const val PRELOAD_BANNER = "preloadBanner"
+    const val PRELOAD_NATIVE = "preloadNative"
     const val DISPOSE_BANNER = "disposeBanner"
     const val PLAY_BANNER = "playBanner"
     const val PAUSE_BANNER = "pauseBanner"

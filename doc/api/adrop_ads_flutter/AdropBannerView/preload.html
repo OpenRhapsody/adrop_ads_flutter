@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no">
+  <meta name="description" content="API docs for the preload method from the AdropBannerView class, for the Dart programming language.">
+  <title>preload method - AdropBannerView class - adrop_ads_flutter library - Dart API</title>
+
+
+  
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../../static-assets/github.css?v1">
+  <link rel="stylesheet" href="../../static-assets/styles.css?v1">
+  <link rel="icon" href="../../static-assets/favicon.png?v1">
+  
+</head>
+
+<body data-base-href="../../" data-using-base-href="false" class="light-theme">
+<div id="overlay-under-drawer"></div>
+<header id="title">
+  <span id="sidenav-left-toggle" class="material-symbols-outlined" role="button" tabindex="0">menu</span>
+  <ol class="breadcrumbs gt-separated dark hidden-xs">
+    <li><a href="../../index.html">adrop_ads_flutter</a></li>
+    <li><a href="../../adrop_ads_flutter/">adrop_ads_flutter.dart</a></li>
+    <li><a href="../../adrop_ads_flutter/AdropBannerView-class.html">AdropBannerView</a></li>
+    <li class="self-crumb">preload static method</li>
+  </ol>
+  <div class="self-name">preload</div>
+  <form class="search navbar-right" role="search">
+    <input type="text" id="search-box" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+  <button class="toggle" id="theme-button" title="Toggle between light and dark mode" aria-label="Light and dark mode toggle">
+    <span id="dark-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      dark_mode
+    </span>
+    <span id="light-theme-button" class="material-symbols-outlined" aria-hidden="true">
+      light_mode
+    </span>
+  </button>
+</header>
+<main>
+<div
+    id="dartdoc-main-content"
+    class="main-content"
+    data-above-sidebar="adrop_ads_flutter&#47;AdropBannerView-class-sidebar.html"
+    data-below-sidebar="">
+    <div>
+<h1><span class="kind-method">preload</span> static method 
+</h1></div>
+
+    <section class="multi-line-signature">
+      
+<span class="returntype"><a href="https://api.flutter.dev/flutter/dart-async/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter">void</span>&gt;</span></span>
+<span class="name ">preload</span>(<wbr>{<ol class="parameter-list"> <li><span class="parameter" id="preload-param-unitId"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span> <span class="parameter-name">unitId</span>, </span></li>
+<li><span class="parameter" id="preload-param-adSize"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-ui/Size-class.html">Size</a>?</span> <span class="parameter-name">adSize</span>, </span></li>
+</ol>})
+
+      
+
+    </section>
+    
+<section class="desc markdown">
+  <p>Preloads a <strong>backfill (AdMob)</strong> banner into an in-memory pool so that a
+later <a href="../../adrop_ads_flutter/AdropBannerView/load.html">load</a> of the same <code>unitId</code> <strong>and the same size</strong> that falls back to
+backfill shows it without waiting for the AdMob round trip. The direct ad
+request of that <a href="../../adrop_ads_flutter/AdropBannerView/load.html">load</a> still runs first — preload never changes which ad
+wins.</p>
+<p>Completes when the banner is preloaded. Every other outcome throws a
+<code>PlatformException</code> whose <code>code</code> is an <a href="../../adrop_ads_flutter/AdropErrorCode.html">AdropErrorCode</a> name
+(<code>AdropErrorCode.getByCode(e.code)</code>), so always <code>await</code> it inside
+<code>try</code>/<code>catch</code> (or add <code>catchError</code>):</p>
+<ul>
+<li><code>ERROR_CODE_AD_PRELOAD_SKIPPED</code> — the app has direct ads to serve (or
+that is not known yet), so no AdMob request was made. This is the
+normal result for apps with direct campaigns; call <a href="../../adrop_ads_flutter/AdropBannerView/preload.html">preload</a> again right
+before the next screen. Public test units always skip.</li>
+<li><code>ERROR_CODE_AD_NO_FILL</code> — no backfill module, or no AdMob mapping for
+the unit yet (e.g. right after <code>Adrop.initialize</code>). Retry later (e.g.
+before the next screen), not in a loop: without the backfill module it
+never changes.</li>
+<li><code>ERROR_CODE_AD_BACKFILL_NO_FILL</code> — AdMob had no ad.</li>
+<li><code>ERROR_CODE_INTERNAL</code> — the request was dropped (e.g. on Android the
+Activity was destroyed while the ad was loading); retry later.</li>
+<li><code>ERROR_CODE_INVALID_UNIT</code> / <code>ERROR_CODE_INITIALIZE</code>. On a device outside
+the target countries, Android reports <code>ERROR_CODE_INITIALIZE</code> and iOS
+<code>ERROR_CODE_AD_NO_FILL</code>.</li>
+</ul>
+<p><code>adSize</code> is the slot size in logical pixels; <code>null</code> means 320x50. The
+pool is keyed by the unit <strong>and</strong> this size, so give the banner that will
+consume it the same <a href="../../adrop_ads_flutter/AdropBannerView/adSize.html">AdropBannerView.adSize</a> before calling <a href="../../adrop_ads_flutter/AdropBannerView/load.html">load</a>;
+otherwise the preloaded ad is left in the pool and <a href="../../adrop_ads_flutter/AdropBannerView/load.html">load</a> requests AdMob
+as usual. Laying the banner out at this size without setting
+<a href="../../adrop_ads_flutter/AdropBannerView/adSize.html">AdropBannerView.adSize</a> is not enough on Android: the measured size can
+resolve 1dp smaller on some screen densities.
+If <code>adSize</code> is omitted (320x50), set
+<code>AdropBannerView.adSize = const Size(320, 50)</code> on the consuming banner.</p>
+<p>Calling again for the same unit and size does not send another request:
+it completes again if the ad is ready, or joins the in-flight request. It
+is <strong>not</strong> a refresh. One ad per slot (unit and size), at most 5 slots per
+format (the oldest is dropped beyond that); entries expire after 30
+minutes. Completion means
+the preload finished — a <a href="../../adrop_ads_flutter/AdropBannerView/load.html">load</a> that was already waiting may have taken
+it.</p>
+<p>On Android the ad is requested with the current Activity (some mediation
+networks require one) and is dropped when that Activity is destroyed.
+A Flutter banner is created without an Activity, so <a href="../../adrop_ads_flutter/AdropBannerView/load.html">load</a> is not
+restricted to the Activity that preloaded. A call from another Activity,
+or after a consent change, replaces the slot with a new request.</p>
+</section>
+
+
+    
+<section class="summary source-code" id="source">
+  <h2><span>Implementation</span></h2>
+  <pre class="language-dart"><code class="language-dart">static Future&lt;void&gt; preload({
+  required String unitId,
+  Size? adSize,
+}) {
+  return adropAdManager.invokePreloadBanner(
+      unitId, adSize?.width, adSize?.height);
+}</code></pre>
+</section>
+
+
+  </div> <!-- /.main-content -->
+  <div id="dartdoc-sidebar-left" class="sidebar sidebar-offcanvas-left">
+    <!-- The search input and breadcrumbs below are only responsively visible at low resolutions. -->
+<header id="header-search-sidebar" class="hidden-l">
+  <form class="search-sidebar" role="search">
+    <input type="text" id="search-sidebar" autocomplete="off" disabled class="form-control typeahead" placeholder="Loading search...">
+  </form>
+</header>
+<ol class="breadcrumbs gt-separated dark hidden-l" id="sidebar-nav">
+    <li><a href="../../index.html">adrop_ads_flutter</a></li>
+    <li><a href="../../adrop_ads_flutter/">adrop_ads_flutter</a></li>
+    <li><a href="../../adrop_ads_flutter/AdropBannerView-class.html">AdropBannerView</a></li>
+    <li class="self-crumb">preload static method</li>
+</ol>
+
+    <h5>AdropBannerView class</h5>
+    <div id="dartdoc-sidebar-left-content"></div>
+  </div><!--/.sidebar-offcanvas-->
+  <div id="dartdoc-sidebar-right" class="sidebar sidebar-offcanvas-right">
+</div><!--/.sidebar-offcanvas-->
+</main>
+<footer>
+  <span class="no-break">
+    adrop_ads_flutter
+      1.17.0
+  </span>
+  
+</footer>
+
+
+<script src="../../static-assets/highlight.pack.js?v1"></script>
+<script src="../../static-assets/docs.dart.js"></script>
+
+</body>
+</html>
+

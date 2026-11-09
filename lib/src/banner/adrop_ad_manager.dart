@@ -85,10 +85,24 @@ class AdropAdManager {
   /// Invokes the native batch load. Returns the raw response map:
   /// `{ 'requestIds': List<String>, 'ads': List<Map> }`.
   Future<dynamic> invokeLoadsBanners(
-      String unitId, List<String> requestIds) async {
+      String unitId, List<String> requestIds, String? contextId) async {
     return await _invokeChannel.invokeMethod(AdropMethod.loadsBanner, {
       'unitId': unitId,
       'requestIds': requestIds,
+      'contextId': contextId ?? '',
+    });
+  }
+
+  /// Invokes the native backfill banner preload. Completes once the native
+  /// preload succeeded; otherwise throws a [PlatformException] whose `code` is
+  /// an [AdropErrorCode] name. No contextId is sent — the bridge always uses
+  /// the empty one.
+  Future<void> invokePreloadBanner(
+      String unitId, double? width, double? height) async {
+    await _invokeChannel.invokeMethod(AdropMethod.preloadBanner, {
+      'unitId': unitId,
+      'width': width,
+      'height': height,
     });
   }
 
@@ -112,6 +126,7 @@ class AdropAdManager {
     return await _invokeChannel.invokeMethod(AdropMethod.loadBanner, {
       'unitId': banner.unitId,
       'requestId': requestId,
+      'contextId': banner.contextId ?? '',
       'width': banner.adSize?.width,
       'height': banner.adSize?.height,
     });

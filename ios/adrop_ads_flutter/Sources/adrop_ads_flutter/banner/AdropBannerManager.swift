@@ -13,6 +13,10 @@ class AdropBannerManager: NSObject, AdropBannerDelegate {
     /// and the Dart Future never resolves.
     private var pendingLoadsDelegates: [String: BannerLoadsDelegate] = [:]
 
+    /// Per-call preload delegates, held strongly until the terminal callback
+    /// for the same reason: `AdropBanner.preload` holds its delegate weakly.
+    private var pendingPreloadDelegates: [String: BannerPreloadDelegate] = [:]
+
     /// Keys of banners delivered by the batch loads path. Swept on engine
     /// detach so their WebViews don't outlive the engine.
     private var preloadedKeys: Set<String> = []
@@ -22,10 +26,10 @@ class AdropBannerManager: NSObject, AdropBannerDelegate {
         super.init()
     }
 
-    func create(unitId: String, requestId: String) -> AdropBanner {
+    func create(unitId: String, requestId: String, contextId: String) -> AdropBanner {
         let key = keyOf(unitId, requestId)
         if let banner = ads[key] { return banner! }
-        let banner = AdropBanner(unitId: unitId)
+        let banner = AdropBanner(unitId: unitId, contextId: contextId)
         banner.delegate = self
         banner.onPaidEvent = { [weak self] banner, value in
             guard let self = self else { return }
@@ -39,8 +43,8 @@ class AdropBannerManager: NSObject, AdropBannerDelegate {
         return banner
     }
 
-    func load(unitId: String, requestId: String, width: CGFloat? = nil, height: CGFloat? = nil) {
-        let banner = create(unitId: unitId, requestId: requestId)
+    func load(unitId: String, requestId: String, contextId: String, width: CGFloat? = nil, height: CGFloat? = nil) {
+        let banner = create(unitId: unitId, requestId: requestId, contextId: contextId)
         if let width = width, let height = height {
             banner.frame = CGRect(x: 0, y: 0, width: width, height: height)
         }
@@ -51,7 +55,7 @@ class AdropBannerManager: NSObject, AdropBannerDelegate {
     /// positionally to the Dart-minted requestIds. After registration each
     /// banner's delegate is swapped to this manager so per-instance events
     /// route exactly like the singular path.
-    func loads(unitId: String, requestIds: [String], result: @escaping FlutterResult) {
+    func loads(unitId: String, requestIds: [String], contextId: String, result: @escaping FlutterResult) {
         let batchKey = UUID().uuidString
         let delegate = BannerLoadsDelegate(
             onBatchReceived: { [weak self] banners in
@@ -84,7 +88,34 @@ class AdropBannerManager: NSObject, AdropBannerDelegate {
                     details: nil))
             })
         pendingLoadsDelegates[batchKey] = delegate
-        AdropBanner.loads(unitId: unitId, delegate: delegate)
+        AdropBanner.loads(unitId: unitId, contextId: contextId, delegate: delegate)
+    }
+
+    /// Backfill preload. The core calls exactly one of the two preload callbacks
+    /// once per call, asynchronously on the main queue, so each maps 1:1 onto
+    /// `result`. A skipped preload arrives as a failure code like any other.
+    /// A missing or non-positive size means "not given" (`.zero`), as in `load`.
+    /// The Dart preload API does not take a contextId, so the empty one is passed.
+    func preload(unitId: String, width: CGFloat?, height: CGFloat?, result: @escaping FlutterResult) {
+        var adSize = CGSize.zero
+        if let width = width, let height = height, width > 0, height > 0 {
+            adSize = CGSize(width: width, height: height)
+        }
+        let preloadKey = UUID().uuidString
+        let delegate = BannerPreloadDelegate(
+            onReceived: { [weak self] in
+                self?.pendingPreloadDelegates.removeValue(forKey: preloadKey)
+                result(nil)
+            },
+            onFailed: { [weak self] errorCode in
+                self?.pendingPreloadDelegates.removeValue(forKey: preloadKey)
+                result(FlutterError(
+                    code: AdropErrorCodeToString(code: errorCode),
+                    message: "AdropBanner.preload did not fill the pool",
+                    details: nil))
+            })
+        pendingPreloadDelegates[preloadKey] = delegate
+        AdropBanner.preload(unitId: unitId, contextId: "", adSize: adSize, delegate: delegate)
     }
 
     /// Destroys every batch-loaded banner still registered. See `preloadedKeys`.
@@ -201,6 +232,33 @@ private class BannerLoadsDelegate: NSObject, AdropBannerDelegate {
 
     // Required by the protocol; singular callbacks can only fire between
     // auto-attach and the delegate swap — nothing is mounted yet, drop them.
+    func onAdReceived(_ banner: AdropBanner) {}
+    func onAdFailedToReceive(_ banner: AdropBanner, _ errorCode: AdropErrorCode) {}
+}
+
+/// Per-call delegate for `AdropBanner.preload`. Captures the Flutter result
+/// closures; the manager keeps a strong reference until the terminal callback
+/// (the core holds the delegate weakly).
+private class BannerPreloadDelegate: NSObject, AdropBannerDelegate {
+    private let onReceived: () -> Void
+    private let onFailed: (AdropErrorCode) -> Void
+
+    init(onReceived: @escaping () -> Void,
+         onFailed: @escaping (AdropErrorCode) -> Void) {
+        self.onReceived = onReceived
+        self.onFailed = onFailed
+        super.init()
+    }
+
+    func onAdPreloadReceived(_ unitId: String, _ contextId: String) {
+        onReceived()
+    }
+
+    func onAdPreloadFailedToReceive(_ unitId: String, _ contextId: String, _ errorCode: AdropErrorCode) {
+        onFailed(errorCode)
+    }
+
+    // Required by the protocol; a preload never fires per-banner callbacks.
     func onAdReceived(_ banner: AdropBanner) {}
     func onAdFailedToReceive(_ banner: AdropBanner, _ errorCode: AdropErrorCode) {}
 }

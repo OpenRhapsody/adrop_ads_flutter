@@ -44,6 +44,11 @@ enum AdropErrorCode {
   /// Unable to receive ads that meet the criteria from backfill. Please retry.
   backfillNoFill("ERROR_CODE_AD_BACKFILL_NO_FILL"),
 
+  /// Preload did not run because the app has direct ads to serve (or that is
+  /// not known yet), so no backfill request was made. This is a normal result:
+  /// call preload again right before the next screen.
+  preloadSkipped("ERROR_CODE_AD_PRELOAD_SKIPPED"),
+
   /// undefined code
   undefined("UNDEFINED");
 

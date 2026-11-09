@@ -20,6 +20,7 @@ class FlutterAdropNativeAd(
     context: Context,
     unitId: String,
     requestId: String,
+    contextId: String,
     useCustomClick: Boolean,
     preferredAdChoicesPosition: Int,
     messenger: BinaryMessenger,
@@ -36,7 +37,7 @@ class FlutterAdropNativeAd(
      * the batch contract's per-instance listener handover. Never call [load] on an adopted
      * instance — it would issue a second network request.
      */
-    val nativeAd: AdropNativeAd = AdropNativeAd(context, unitId, "")
+    val nativeAd: AdropNativeAd = AdropNativeAd(context, unitId, contextId)
 ): AdropAd(), AdropNativeAdListener {
 
     private val requestId: String = requestId
@@ -46,14 +47,7 @@ class FlutterAdropNativeAd(
         nativeAd.listener = this
         nativeAd.paidEventListener = AdropPaidEventListener(::onNativePaidEvent)
         nativeAd.useCustomClick = useCustomClick
-        // The core SDK's AdropAdChoicesPosition.fromValue gets stripped by the
-        // release AAR proguard (which keeps only public methods), so map here.
-        nativeAd.preferredAdChoicesPosition = when (preferredAdChoicesPosition) {
-            AdropAdChoicesPosition.TOP_LEFT.value -> AdropAdChoicesPosition.TOP_LEFT
-            AdropAdChoicesPosition.BOTTOM_LEFT.value -> AdropAdChoicesPosition.BOTTOM_LEFT
-            AdropAdChoicesPosition.BOTTOM_RIGHT.value -> AdropAdChoicesPosition.BOTTOM_RIGHT
-            else -> AdropAdChoicesPosition.TOP_RIGHT
-        }
+        nativeAd.preferredAdChoicesPosition = adChoicesPositionOf(preferredAdChoicesPosition)
         val channelName = AdropChannel.adropEventListenerChannelOf(AdType.Native, requestId)
         adropEventListenerChannel = if (channelName != null) {
             MethodChannel(messenger, channelName)
@@ -163,5 +157,21 @@ class FlutterAdropNativeAd(
             *metadataOf(ad).toList().toTypedArray(),
             "value" to value.toMap()
         ))
+    }
+
+    companion object {
+        /**
+         * Maps the Dart `AdropAdChoicesPosition.value` to the core enum (unknown
+         * values fall back to TOP_RIGHT). Shared by load and preload, whose pool
+         * key includes this position. The core SDK's AdropAdChoicesPosition.fromValue
+         * gets stripped by the release AAR proguard (which keeps only public
+         * methods), so map here.
+         */
+        fun adChoicesPositionOf(value: Int): AdropAdChoicesPosition = when (value) {
+            AdropAdChoicesPosition.TOP_LEFT.value -> AdropAdChoicesPosition.TOP_LEFT
+            AdropAdChoicesPosition.BOTTOM_LEFT.value -> AdropAdChoicesPosition.BOTTOM_LEFT
+            AdropAdChoicesPosition.BOTTOM_RIGHT.value -> AdropAdChoicesPosition.BOTTOM_RIGHT
+            else -> AdropAdChoicesPosition.TOP_RIGHT
+        }
     }
 }

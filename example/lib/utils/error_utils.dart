@@ -33,6 +33,8 @@ class ErrorUtils {
         return "Unable to display ad in landscape mode";
       case AdropErrorCode.backfillNoFill:
         return "Unable to receive backfill ads";
+      case AdropErrorCode.preloadSkipped:
+        return "Preload skipped: the app has direct ads to serve. Call preload again before the next screen";
       case AdropErrorCode.undefined:
         return "undefined error";
       default:

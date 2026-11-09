@@ -17,6 +17,7 @@ class FlutterAdropNativeAd: NSObject, AdropAd, AdropNativeAdDelegate {
     init(
         unitId: String,
         requestId: String,
+        contextId: String,
         useCustomClick: Bool,
         preferredAdChoicesPosition: Int,
         messenger: FlutterBinaryMessenger,
@@ -26,7 +27,7 @@ class FlutterAdropNativeAd: NSObject, AdropAd, AdropNativeAdDelegate {
             self.nativeRebindCallback = nativeRebindCallback
             let methodChannelName = AdropChannel.adropEventListenerChannel(adType: .native, id: requestId)
             self.adropEventListenerChannel = methodChannelName != nil ? FlutterMethodChannel(name: methodChannelName!, binaryMessenger: messenger) : nil
-            self.nativeAd = AdropNativeAd(unitId: unitId)
+            self.nativeAd = AdropNativeAd(unitId: unitId, contextId: contextId)
             self.nativeAd.useCustomClick = useCustomClick
             self.nativeAd.preferredAdChoicesPosition = AdropAdChoicesPosition(rawValue: preferredAdChoicesPosition) ?? .topRight
         }

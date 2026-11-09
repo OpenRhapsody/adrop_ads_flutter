@@ -7,6 +7,8 @@ struct AdropMethod {
     static let LOAD_BANNER = "loadBanner"
     static let LOADS_BANNER = "loadsBanner"
     static let LOADS_NATIVE = "loadsNative"
+    static let PRELOAD_BANNER = "preloadBanner"
+    static let PRELOAD_NATIVE = "preloadNative"
     static let DISPOSE_BANNER = "disposeBanner"
     static let PLAY_BANNER = "playBanner"
     static let PAUSE_BANNER = "pauseBanner"

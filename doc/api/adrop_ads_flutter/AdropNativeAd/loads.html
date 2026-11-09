@@ -56,6 +56,7 @@
       
 <span class="returntype"><a href="https://api.flutter.dev/flutter/dart-async/Future-class.html">Future</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="https://api.flutter.dev/flutter/dart-core/List-class.html">List</a><span class="signature">&lt;<wbr><span class="type-parameter"><a href="../../adrop_ads_flutter/AdropNativeAd-class.html">AdropNativeAd</a></span>&gt;</span></span>&gt;</span></span>
 <span class="name ">loads</span>(<wbr>{<ol class="parameter-list"> <li><span class="parameter" id="loads-param-unitId"><span>required</span> <span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a></span> <span class="parameter-name">unitId</span>, </span></li>
+<li><span class="parameter" id="loads-param-contextId"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/String-class.html">String</a>?</span> <span class="parameter-name">contextId</span>, </span></li>
 <li><span class="parameter" id="loads-param-useCustomClick"><span class="type-annotation"><a href="https://api.flutter.dev/flutter/dart-core/bool-class.html">bool</a></span> <span class="parameter-name">useCustomClick</span> = <span class="default-value">false</span>, </span></li>
 <li><span class="parameter" id="loads-param-listener"><span class="type-annotation"><a href="../../adrop_ads_flutter/AdropNativeListener-class.html">AdropNativeListener</a>?</span> <span class="parameter-name">listener</span>, </span></li>
 </ol>})
@@ -84,6 +85,7 @@ on each one when done, including instances never bound to a view.</p>
   <h2><span>Implementation</span></h2>
   <pre class="language-dart"><code class="language-dart">static Future&lt;List&lt;AdropNativeAd&gt;&gt; loads({
   required String unitId,
+  String? contextId,
   bool useCustomClick = false,
   AdropNativeListener? listener,
 }) async {
@@ -92,6 +94,7 @@ on each one when done, including instances never bound to a view.</p>
       await _invokeChannel.invokeMethod(AdropMethod.loadsNative, {
     &#39;unitId&#39;: unitId,
     &#39;requestIds&#39;: requestIds,
+    &#39;contextId&#39;: contextId ?? &#39;&#39;,
     &#39;useCustomClick&#39;: useCustomClick,
   });
   final map = response is Map ? response : const {};
@@ -104,6 +107,7 @@ on each one when done, including instances never bound to a view.</p>
       unitId: unitId,
       requestId: filledIds[i],
       metadata: metas[i] as Map,
+      contextId: contextId,
       useCustomClick: useCustomClick,
       listener: listener,
     ));
@@ -137,7 +141,7 @@ on each one when done, including instances never bound to a view.</p>
 <footer>
   <span class="no-break">
     adrop_ads_flutter
-      1.16.0
+      1.17.0
   </span>
   
 </footer>

@@ -5,6 +5,7 @@ import 'package:adrop_ads_flutter_example/utils/error_utils.dart';
 
 import '../constants/adrop_unit_id.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Banner Ad Example
 ///
@@ -24,6 +25,7 @@ class _BannerExampleState extends State<BannerExample> {
   bool isLoaded = false;
   AdropErrorCode? errorCode;
   AdropErrorCode? emptyErrorCode;
+  String preloadResult = '';
 
   late AdropBannerView bannerView;
   late AdropBannerView emptyBannerView;
@@ -107,6 +109,22 @@ class _BannerExampleState extends State<BannerExample> {
         ));
   }
 
+  /// Preload a backfill (AdMob) banner for [bannerView]. The size must equal
+  /// [bannerView]'s adSize, otherwise the next load() does not use it. A failure
+  /// is a normal outcome (e.g. ERROR_CODE_AD_PRELOAD_SKIPPED while the app may
+  /// serve direct ads, and always for the public test units) - always catch it.
+  Future<void> preloadBanner() async {
+    final size = bannerView.adSize;
+    if (size == null) return;
+    setState(() => preloadResult = '');
+    try {
+      await AdropBannerView.preload(unitId: unit(), adSize: size);
+      if (mounted) setState(() => preloadResult = 'preloaded');
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => preloadResult = e.code);
+    }
+  }
+
   /// Load banner ad with empty unit ID to test error callback
   void loadEmptyBanner() {
     setState(() {
@@ -150,6 +168,13 @@ class _BannerExampleState extends State<BannerExample> {
                   'load banner, you can be received ad successfully when click load button',
                   textAlign: TextAlign.center,
                 ),
+                // Preload with the same size as the banner below. With the public
+                // test unit the result is ERROR_CODE_AD_PRELOAD_SKIPPED, which is normal.
+                TextButton(
+                    onPressed: preloadBanner,
+                    child: const Text('preload banner (same size)')),
+                if (preloadResult.isNotEmpty)
+                  Text('preload: $preloadResult', textAlign: TextAlign.center),
                 Container(
                   width: MediaQuery.of(context).size.width,
                   height: bannerHeight,

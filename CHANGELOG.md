@@ -1,3 +1,13 @@
+## 1.17.0
+- Added `AdropBannerView.preload(unitId:, adSize:)` and `AdropNativeAd.preload(unitId:, preferredAdChoicesPosition:)`. Call it before creating the ad view, and the AdMob backfill ad is loaded in advance; the next `load()` of the same unit that falls back to backfill attaches it without waiting for AdMob
+- Preload only requests AdMob while the server reports that the app has no direct ads to serve (remote config `active: false`), in both production and test mode. Otherwise it completes with `PlatformException` code `ERROR_CODE_AD_PRELOAD_SKIPPED` and makes no AdMob request, so apps that also run direct campaigns are not affected. Right after install, an app key change or `setUID`, it is skipped until the first remote config arrives. The public test units are always skipped
+- `await` the call inside `try`/`catch`, or for fire-and-forget append `.catchError((_) {})`. Every non-success outcome, including the skip, is thrown as a `PlatformException` whose `code` is the `AdropErrorCode` name; an un-awaited call without a handler reports each skip as an uncaught async error
+- `ERROR_CODE_AD_NO_FILL` means the backfill module or the unit's AdMob mapping is missing; retry later, not in a loop. `ERROR_CODE_INTERNAL` means the request was dropped (e.g. the Android Activity was destroyed while loading)
+- Android: a preloaded ad is dropped when the Activity that preloaded it is destroyed
+- One ad is kept per slot: a banner must be loaded with the same `adSize` (if `adSize` is omitted (320x50), set `AdropBannerView.adSize = const Size(320, 50)` on the consuming banner), a native ad with the same `preferredAdChoicesPosition`. Calling it again for a filled slot does not refresh it. Up to 5 different slots per format are kept, each for 30 minutes
+- Added `AdropErrorCode.preloadSkipped` (an exhaustive `switch` over `AdropErrorCode` without `default` needs the new case)
+- Update native SDK dependency range (Android: `[1.17, 1.18)`, iOS: `>= 1.17.0, < 1.18.0`). Update the backfill SDK to 1.17 as well
+
 ## 1.16.0
 - Added `AdropNativeProperties.extraAssets` — every media slot defined on a native unit, keyed by slot ID (`Map<String, AdropNativeAsset>`: `id`, `asset`, `creative`, `cover`, `type`, `isVideo`). Only multi-media (slot) creatives carry entries; single-media creatives, legacy responses and backfill ads return an empty map (read the primary media from the existing fields). Data only — per-slot rendering and tracking are up to the publisher
 - Android: `AdropNativeProperties.callToAction` now returns the localized label for CTA keys (e.g. `view_details` → "View Details"), matching iOS. Empty values stay empty
