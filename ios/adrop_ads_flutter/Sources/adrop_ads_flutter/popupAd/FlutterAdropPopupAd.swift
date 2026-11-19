@@ -27,11 +27,8 @@ class FlutterAdropPopupAd: NSObject, AdropAd, AdropPopupAdDelegate {
     }
 
     func show() {
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene else {
-            return
-        }
-
-        guard let rootViewController = windowScene.windows.first?.rootViewController else {
+        guard let rootViewController = UIApplication.shared.adropPresentingViewController else {
+            onAdFailedToShowFullScreen(popupAd, .ERROR_CODE_INTERNAL)
             return
         }
 

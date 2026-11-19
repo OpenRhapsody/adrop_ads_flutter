@@ -153,6 +153,19 @@
 <pre class="language-bash"><code class="language-bash">cd ios &amp;&amp; pod install &amp;&amp; cd ..
 </code></pre>
 <blockquote>
+<p><strong>CocoaPods source (required from 1.18.0)</strong>: from 1.18.0, <code>adrop-ads</code> and <code>adrop-ads-backfill</code> are published to the <a href="https://github.com/OpenRhapsody/adrop-specs">adrop-specs</a> spec repo instead of CocoaPods trunk. Add both lines at the top of your app's <code>ios/Podfile</code> (adding them before 1.18.0 is harmless):</p>
+<pre class="language-ruby"><code class="language-ruby">source 'https://github.com/OpenRhapsody/adrop-specs.git'
+source 'https://cdn.cocoapods.org/'
+</code></pre>
+<ul>
+<li>Both lines are needed. Once a Podfile lists any <code>source</code>, CocoaPods stops adding trunk on its own, and the other pods (including Google Mobile Ads) still come from trunk.</li>
+<li>If your Podfile already has <code>source 'https://github.com/CocoaPods/Specs.git'</code>, add only the first line.</li>
+<li>Whenever you change the Podfile (including adding these lines), run <code>pod install</code> and commit the updated <code>Podfile.lock</code> — CI that runs <code>pod install --deployment</code> fails otherwise.</li>
+<li>When upgrading, run <code>cd ios &amp;&amp; pod update adrop-ads</code> (add <code>adrop-ads-backfill</code> if you use it). <code>pod install</code> alone keeps the versions and sources recorded in <code>Podfile.lock</code>. If <code>pod install</code> reports "… required a higher minimum deployment target" (or <code>flutter build ios</code> says the pod "requires a higher minimum iOS deployment version than the plugin's reported minimum version"), that is the lock, not your deployment target — run the <code>pod update</code> above.</li>
+<li>Add-to-app: put the lines in the host app's Podfile.</li>
+</ul>
+</blockquote>
+<blockquote>
 <p>AdMob backfill is optional and is added by the app, not by the plugin:</p>
 <ul>
 <li>Swift Package Manager: add <code>https://github.com/OpenRhapsody/adrop-ads-backfill-pod</code> to the Runner target in Xcode</li>
@@ -203,7 +216,7 @@
 <footer>
   <span class="no-break">
     adrop_ads_flutter
-      1.17.0
+      1.18.0
   </span>
   
 </footer>

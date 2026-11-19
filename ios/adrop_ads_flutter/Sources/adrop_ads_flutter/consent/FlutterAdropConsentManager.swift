@@ -14,15 +14,9 @@ class FlutterAdropConsentManager {
             return
         }
 
-        guard let viewController = getTopViewController() else {
-            result(FlutterError(
-                code: "ERROR_CODE_INTERNAL",
-                message: "Top view controller is not available",
-                details: "Unable to retrieve a valid UIViewController to present consent UI"
-            ))
-            return
-        }
-
+        // Without an app window the view controller is nil; UMP then presents from the topmost screen of the main
+        // window, so the consent update still runs instead of failing.
+        let viewController = UIApplication.shared.adropPresentingViewController
         consentManager.requestConsentInfoUpdate(from: viewController) { consentResult in
             result(consentResult.toMap())
         }
@@ -104,18 +98,5 @@ class FlutterAdropConsentManager {
         let deviceIdentifier = UIDevice.current.identifierForVendor?.uuidString ?? ""
         consentManager.setDebugSettings(testDeviceIdentifiers: [deviceIdentifier], geography: geography)
         result(nil)
-    }
-
-    private func getTopViewController() -> UIViewController? {
-        var keyWindow: UIWindow?
-        if #available(iOS 13.0, *) {
-            keyWindow = UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap { $0.windows }
-                .first { $0.isKeyWindow }
-        } else {
-            keyWindow = UIApplication.shared.keyWindow
-        }
-        return keyWindow?.rootViewController
     }
 }

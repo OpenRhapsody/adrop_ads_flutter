@@ -1,3 +1,8 @@
+# adrop-ads and adrop-ads-backfill 1.18.0+ are published to the adrop-specs spec repo.
+# Listing any source turns off the implicit CocoaPods trunk source, so the CDN line is needed too.
+source 'https://github.com/OpenRhapsody/adrop-specs.git'
+source 'https://cdn.cocoapods.org/'
+
 # Uncomment this line to define a global platform for your project
 platform :ios, '14.0'
 
@@ -32,7 +37,7 @@ target 'Runner' do
 
   use_modular_headers!
 
-  pod 'adrop-ads-backfill', '>= 1.17.0', '< 1.18.0'
+  pod 'adrop-ads-backfill', '>= 1.18.0', '< 1.19.0'
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
   target 'RunnerTests' do

@@ -90,6 +90,19 @@ The plugin ships both a Swift package and a podspec, so either dependency manage
 cd ios && pod install && cd ..
 ```
 
+> **CocoaPods source (required from 1.18.0)**: from 1.18.0, `adrop-ads` and `adrop-ads-backfill` are published to the [adrop-specs](https://github.com/OpenRhapsody/adrop-specs) spec repo instead of CocoaPods trunk. Add both lines at the top of your app's `ios/Podfile` (adding them before 1.18.0 is harmless):
+>
+> ```ruby
+> source 'https://github.com/OpenRhapsody/adrop-specs.git'
+> source 'https://cdn.cocoapods.org/'
+> ```
+>
+> - Both lines are needed. Once a Podfile lists any `source`, CocoaPods stops adding trunk on its own, and the other pods (including Google Mobile Ads) still come from trunk.
+> - If your Podfile already has `source 'https://github.com/CocoaPods/Specs.git'`, add only the first line.
+> - Whenever you change the Podfile (including adding these lines), run `pod install` and commit the updated `Podfile.lock` — CI that runs `pod install --deployment` fails otherwise.
+> - When upgrading, run `cd ios && pod update adrop-ads` (add `adrop-ads-backfill` if you use it). `pod install` alone keeps the versions and sources recorded in `Podfile.lock`. If `pod install` reports "… required a higher minimum deployment target" (or `flutter build ios` says the pod "requires a higher minimum iOS deployment version than the plugin's reported minimum version"), that is the lock, not your deployment target — run the `pod update` above.
+> - Add-to-app: put the lines in the host app's Podfile.
+
 > AdMob backfill is optional and is added by the app, not by the plugin:
 > - Swift Package Manager: add `https://github.com/OpenRhapsody/adrop-ads-backfill-pod` to the Runner target in Xcode
 > - CocoaPods: add `pod 'adrop-ads-backfill'` to `ios/Podfile`

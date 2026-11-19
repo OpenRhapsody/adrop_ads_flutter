@@ -90,6 +90,19 @@ android/app/src/main/assets/adrop_service.json
 cd ios && pod install && cd ..
 ```
 
+> **CocoaPods source (1.18.0부터 필수)**: 1.18.0부터 `adrop-ads`와 `adrop-ads-backfill`은 CocoaPods trunk 대신 [adrop-specs](https://github.com/OpenRhapsody/adrop-specs) spec 저장소에 배포됩니다. 앱의 `ios/Podfile` 맨 위에 다음 두 줄을 추가하세요 (1.18.0 이전 버전에서 미리 추가해도 문제없습니다):
+>
+> ```ruby
+> source 'https://github.com/OpenRhapsody/adrop-specs.git'
+> source 'https://cdn.cocoapods.org/'
+> ```
+>
+> - 두 줄 모두 필요합니다. Podfile에 `source`가 하나라도 지정되면 CocoaPods는 trunk를 자동으로 추가하지 않는데, 다른 pod(Google Mobile Ads 포함)는 여전히 trunk에서 받아오기 때문입니다.
+> - Podfile에 이미 `source 'https://github.com/CocoaPods/Specs.git'`가 있다면 첫 번째 줄만 추가하세요.
+> - Podfile을 변경할 때마다(이 두 줄을 추가하는 경우 포함) `pod install`을 실행하고 갱신된 `Podfile.lock`을 커밋하세요 — 그렇지 않으면 `pod install --deployment`를 실행하는 CI가 실패합니다.
+> - 업그레이드할 때는 `cd ios && pod update adrop-ads`를 실행하세요 (`adrop-ads-backfill`을 사용한다면 함께 추가). `pod install`만 실행하면 `Podfile.lock`에 기록된 버전과 source가 그대로 유지됩니다. `pod install`이 "… required a higher minimum deployment target"을 출력하거나 `flutter build ios`가 해당 pod이 "requires a higher minimum iOS deployment version than the plugin's reported minimum version"이라고 하면, deployment target 문제가 아니라 lock 때문입니다 — 위의 `pod update`를 실행하세요.
+> - Add-to-app: 호스트 앱의 Podfile에 추가하세요.
+
 > AdMob backfill 은 선택 사항이며, 플러그인이 아니라 앱에서 직접 추가합니다:
 > - Swift Package Manager: Xcode 에서 Runner 타겟에 `https://github.com/OpenRhapsody/adrop-ads-backfill-pod` 를 추가합니다
 > - CocoaPods: `ios/Podfile` 에 `pod 'adrop-ads-backfill'` 을 추가합니다

@@ -31,11 +31,8 @@ class FlutterAdropInterstitialAd: NSObject, AdropAd, AdropInterstitialAdDelegate
     }
 
     func show() {
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene else {
-            return
-        }
-
-        guard let viewController = windowScene.windows.first?.rootViewController else {
+        guard let viewController = UIApplication.shared.adropPresentingViewController else {
+            onAdFailedToShowFullScreen(interstitialAd, .ERROR_CODE_INTERNAL)
             return
         }
 
