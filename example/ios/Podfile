@@ -37,7 +37,7 @@ target 'Runner' do
 
   use_modular_headers!
 
-  pod 'adrop-ads-backfill', '>= 1.18.0', '< 1.19.0'
+  pod 'adrop-ads-backfill', '>= 1.19.0', '< 1.20.0'
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
   target 'RunnerTests' do

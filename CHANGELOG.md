@@ -1,3 +1,19 @@
+## 1.19.0
+- Update native SDK dependency range (Android: `[1.19, 1.20)`, iOS: `>= 1.19.0, < 1.20.0`). Update the backfill SDK to 1.19 as well. No Flutter API changes; this release changes how popup ads behave. Banner, native, interstitial and rewarded ads are unchanged
+- Android: popup impressions now use the same rule as iOS — an ad counts once when at least 50% of it stays visible for 500 ms, including while the popup opens and closes. Previously an ad was counted 500 ms after the slide settled, however much of it was visible. Ads whose creative has not loaded or whose image failed are no longer counted. Impression counts can go up or down depending on the placement
+- Android: only a short tap on an image popup is a click. Scrolling over the ad or long-pressing it no longer counts, so popup clicks may decrease. `onAdClicked` is now called on every tap, while the click is reported once per ad
+- Android: when a popup ad fails to load, the same `AdropPopupAd` can be loaded again; previously `load()` failed with `ERROR_CODE_AD_LOAD_DUPLICATED`. Calling `show()` after a failed load reports `ERROR_CODE_AD_EMPTY` instead of opening a blank popup
+- Android: if an image of the first popup ad cannot be loaded, `onAdFailedToReceive` is called with `ERROR_CODE_NETWORK`, matching iOS. Previously `onAdReceived` was called
+- Android: when every received popup ad is hidden by "don't show again today", the error is `ERROR_CODE_AD_NO_FILL`, matching iOS. It was `ERROR_CODE_AD_EMPTY`
+- Android: `close()` called while the popup is opening now closes it; previously it was ignored
+- Android: a popup video plays only while its ad is visible, plays to the end after being touched, and continues where it stopped when the app returns from the background
+- iOS: popup impressions include the time the ad is visible while the popup closes, so impression counts increase. An ad covered by a screen presented over the popup is not counted until that screen closes
+- iOS: a second or later popup ad whose image arrives late is shown and counted, and one whose image failed is requested once more when it reaches the center
+- iOS: `onAdImpression` is now called for a video ad that follows an image ad in a popup
+- Android, iOS: `onAdImpression` can be called while the popup is closing, always before `onAdDidDismissFullScreen`. Touches are ignored while the popup closes
+- Android, iOS: in `onAdVideoStart` and `onAdVideoEnd` of a popup, `txId`, `creativeId`, `campaignId` and `destinationURL` are those of the video that played. Previously they could belong to another ad in the same popup
+- Android, iOS: if some ads in a popup have an empty creative, only those are left out and the rest are shown. `ERROR_CODE_AD_NO_FILL` is reported only when all of them are empty
+
 ## 1.18.0
 - Update native SDK dependency range (Android: `[1.18, 1.19)`, iOS: `>= 1.18.0, < 1.19.0`). Update the backfill SDK to 1.18 as well
 - iOS (CocoaPods): from 1.18.0, `adrop-ads` and `adrop-ads-backfill` are published to the [adrop-specs](https://github.com/OpenRhapsody/adrop-specs) spec repo instead of CocoaPods trunk. Add `source 'https://github.com/OpenRhapsody/adrop-specs.git'` and `source 'https://cdn.cocoapods.org/'` at the top of `ios/Podfile`, then run `cd ios && pod update adrop-ads` (add `adrop-ads-backfill` if you use it). Swift Package Manager is not affected

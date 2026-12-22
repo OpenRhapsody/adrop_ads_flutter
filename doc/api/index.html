@@ -149,7 +149,12 @@
 <h3 id="5-install-ios-dependencies">5. Install iOS dependencies</h3>
 <p>The plugin ships both a Swift package and a podspec, so either dependency manager works.</p>
 <p><strong>Swift Package Manager</strong> (on by default since Flutter 3.44): nothing to install. The native <code>AdropAds</code> SDK is resolved when you build.</p>
-<p><strong>CocoaPods</strong> (when SwiftPM is turned off):</p>
+<p><strong>CocoaPods</strong> (when SwiftPM is turned off). With Flutter 3.44 or later, turn SwiftPM off first:</p>
+<pre class="language-yaml"><code class="language-yaml"># pubspec.yaml — Flutter 3.44+
+flutter:
+  config:
+    enable-swift-package-manager: false
+</code></pre>
 <pre class="language-bash"><code class="language-bash">cd ios &amp;&amp; pod install &amp;&amp; cd ..
 </code></pre>
 <blockquote>
@@ -171,7 +176,21 @@ source 'https://cdn.cocoapods.org/'
 <li>Swift Package Manager: add <code>https://github.com/OpenRhapsody/adrop-ads-backfill-pod</code> to the Runner target in Xcode</li>
 <li>CocoaPods: add <code>pod 'adrop-ads-backfill'</code> to <code>ios/Podfile</code></li>
 </ul>
-<p>Pick one dependency manager for backfill — adding it through CocoaPods while the plugin resolves through SwiftPM links the native SDK twice.</p>
+<p>Pick one dependency manager for backfill — adding it through CocoaPods while the plugin resolves through SwiftPM links the native SDK twice, and the build fails with <code>Multiple commands produce '.../AdropAds.framework'</code>.</p>
+</blockquote>
+<blockquote>
+<p><strong>Build settings for backfill with Swift Package Manager (required)</strong>: add both settings to your app. CocoaPods applies the required settings for you, so add them yourself when you move from CocoaPods to SwiftPM.</p>
+<pre class="language-dart"><code>// ios/Flutter/Debug.xcconfig
+OTHER_LDFLAGS = $(inherited) -ObjC
+
+// ios/Flutter/Release.xcconfig
+OTHER_LDFLAGS = $(inherited) -ObjC
+STRIP_STYLE = non-global
+</code></pre>
+<ul>
+<li>Without <code>-ObjC</code>, the app crashes on launch, or the backfill mediation networks are left out of the app.</li>
+<li>Without <code>STRIP_STYLE = non-global</code>, the app works during development but crashes on launch in TestFlight and App Store builds (<code>symbol not found in flat namespace '_GADAdLoaderAdTypeNative'</code>). Check a TestFlight build before you release.</li>
+</ul>
 </blockquote>
 <h3 id="6-build-and-run">6. Build and run</h3>
 <pre class="language-bash"><code class="language-bash">flutter run
@@ -216,7 +235,7 @@ source 'https://cdn.cocoapods.org/'
 <footer>
   <span class="no-break">
     adrop_ads_flutter
-      1.18.0
+      1.19.0
   </span>
   
 </footer>

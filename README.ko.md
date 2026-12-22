@@ -84,7 +84,14 @@ android/app/src/main/assets/adrop_service.json
 
 **Swift Package Manager** (Flutter 3.44부터 기본 활성화): 별도로 설치할 것이 없습니다. 네이티브 `AdropAds` SDK는 빌드 시 자동으로 받아옵니다.
 
-**CocoaPods** (SwiftPM을 끈 경우):
+**CocoaPods** (SwiftPM을 끈 경우). Flutter 3.44 이상에서는 먼저 SwiftPM을 끄세요:
+
+```yaml
+# pubspec.yaml — Flutter 3.44+
+flutter:
+  config:
+    enable-swift-package-manager: false
+```
 
 ```bash
 cd ios && pod install && cd ..
@@ -107,7 +114,21 @@ cd ios && pod install && cd ..
 > - Swift Package Manager: Xcode 에서 Runner 타겟에 `https://github.com/OpenRhapsody/adrop-ads-backfill-pod` 를 추가합니다
 > - CocoaPods: `ios/Podfile` 에 `pod 'adrop-ads-backfill'` 을 추가합니다
 >
-> backfill 은 의존성 관리자 하나만 선택하세요 — 플러그인이 SwiftPM 으로 해석되는 상태에서 CocoaPods 로 추가하면 네이티브 SDK 가 이중으로 링크됩니다.
+> backfill 은 의존성 관리자 하나만 선택하세요 — 플러그인이 SwiftPM 으로 해석되는 상태에서 CocoaPods 로 추가하면 네이티브 SDK 가 이중으로 링크되어 `Multiple commands produce '.../AdropAds.framework'` 오류로 빌드가 실패합니다.
+
+> **Swift Package Manager로 backfill을 쓸 때 빌드 설정 (필수)**: 앱에 다음 두 설정을 추가하세요. CocoaPods는 필요한 설정을 자동으로 적용하므로, CocoaPods에서 SwiftPM으로 옮길 때는 직접 추가해야 합니다.
+>
+> ```
+> // ios/Flutter/Debug.xcconfig
+> OTHER_LDFLAGS = $(inherited) -ObjC
+>
+> // ios/Flutter/Release.xcconfig
+> OTHER_LDFLAGS = $(inherited) -ObjC
+> STRIP_STYLE = non-global
+> ```
+>
+> - `-ObjC`가 없으면 앱이 실행 직후 크래시하거나, backfill 미디에이션 네트워크가 앱에 포함되지 않습니다.
+> - `STRIP_STYLE = non-global`이 없으면 개발 중에는 정상 동작하지만 TestFlight·App Store 빌드에서 실행 직후 크래시합니다 (`symbol not found in flat namespace '_GADAdLoaderAdTypeNative'`). 출시 전에 TestFlight 빌드로 확인하세요.
 
 ### 6. 빌드 및 실행
 

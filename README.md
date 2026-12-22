@@ -84,7 +84,14 @@ The plugin ships both a Swift package and a podspec, so either dependency manage
 
 **Swift Package Manager** (on by default since Flutter 3.44): nothing to install. The native `AdropAds` SDK is resolved when you build.
 
-**CocoaPods** (when SwiftPM is turned off):
+**CocoaPods** (when SwiftPM is turned off). With Flutter 3.44 or later, turn SwiftPM off first:
+
+```yaml
+# pubspec.yaml — Flutter 3.44+
+flutter:
+  config:
+    enable-swift-package-manager: false
+```
 
 ```bash
 cd ios && pod install && cd ..
@@ -107,7 +114,21 @@ cd ios && pod install && cd ..
 > - Swift Package Manager: add `https://github.com/OpenRhapsody/adrop-ads-backfill-pod` to the Runner target in Xcode
 > - CocoaPods: add `pod 'adrop-ads-backfill'` to `ios/Podfile`
 >
-> Pick one dependency manager for backfill — adding it through CocoaPods while the plugin resolves through SwiftPM links the native SDK twice.
+> Pick one dependency manager for backfill — adding it through CocoaPods while the plugin resolves through SwiftPM links the native SDK twice, and the build fails with `Multiple commands produce '.../AdropAds.framework'`.
+
+> **Build settings for backfill with Swift Package Manager (required)**: add both settings to your app. CocoaPods applies the required settings for you, so add them yourself when you move from CocoaPods to SwiftPM.
+>
+> ```
+> // ios/Flutter/Debug.xcconfig
+> OTHER_LDFLAGS = $(inherited) -ObjC
+>
+> // ios/Flutter/Release.xcconfig
+> OTHER_LDFLAGS = $(inherited) -ObjC
+> STRIP_STYLE = non-global
+> ```
+>
+> - Without `-ObjC`, the app crashes on launch, or the backfill mediation networks are left out of the app.
+> - Without `STRIP_STYLE = non-global`, the app works during development but crashes on launch in TestFlight and App Store builds (`symbol not found in flat namespace '_GADAdLoaderAdTypeNative'`). Check a TestFlight build before you release.
 
 ### 6. Build and run
 

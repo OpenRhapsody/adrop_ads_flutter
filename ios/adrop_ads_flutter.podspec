@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'adrop_ads_flutter'
-  s.version          = '1.18.0'
+  s.version          = '1.19.0'
   s.summary          = 'Adrop ads'
   s.description      = 'AdropAds flutter plugin that shows ads using native platform views'
   s.homepage         = 'https://openrhapsody.com'
@@ -15,7 +15,7 @@ Pod::Spec.new do |s|
   s.source_files = 'adrop_ads_flutter/Sources/adrop_ads_flutter/**/*.swift'
   s.dependency 'Flutter'
   # Always bump together with the adrop-ads-pod version range in the SPM manifest (adrop_ads_flutter/Package.swift).
-  s.dependency 'adrop-ads', '>= 1.18.0', '< 1.19.0'
+  s.dependency 'adrop-ads', '>= 1.19.0', '< 1.20.0'
   # The adrop-ads pods are published to their own spec repo. A Podfile without that
   # source fails with "None of your spec sources contain ..." and no hint, so point to it.
   # Only an already-loaded Podfile is read: Pod::Config#podfile would load it again while
